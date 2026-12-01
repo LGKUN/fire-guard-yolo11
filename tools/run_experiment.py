@@ -339,6 +339,10 @@ def run(args: argparse.Namespace) -> int:
     if len(requested) > 1 and gpu_count < len(requested):
         raise RuntimeError(f"配置要求 {len(requested)} 张 GPU，但只看到 {gpu_count} 张：{requested}")
     log(f"[env] ultralytics={ultralytics.__version__} torch={torch.__version__} gpus={gpu_count}")
+    if sys.version_info[:2] != (3, 13):
+        log(f"[warn] Python {platform.python_version()} != 协议要求的 3.13")
+    if not str(torch.__version__).startswith("2.11"):
+        log(f"[warn] torch {torch.__version__} != 协议要求的 2.11")
 
     model = YOLO(model_path)
     assert not model.ckpt, "yaml 模型不应加载 checkpoint"
