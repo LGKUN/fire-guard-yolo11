@@ -25,9 +25,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]  # YOLOv11-RGBT
 IS_KAGGLE = Path("/kaggle/working").exists()
-WORK = Path("/kaggle/working") if IS_KAGGLE else ROOT.parent / "tmp"
+# Kaggle 上 /kaggle/working 是持久化输出目录；仓库、解压数据、训练中间产物放 /tmp，
+# 避免 kaggle kernels output 把整个仓库和数据集都下载回来。
+WORK = Path("/tmp/fireguard") if IS_KAGGLE else ROOT.parent / "tmp"
+OUT_ROOT = Path("/kaggle/working/out") if IS_KAGGLE else WORK / "kaggle_runs"
 CFG_DIR = WORK / ".ultralytics"
-DEFAULT_OUT = (WORK / "out") if IS_KAGGLE else (WORK / "kaggle_runs")
+DEFAULT_OUT = OUT_ROOT
 
 EXPECTED_COUNTS = {"train": 3482, "valid": 745, "test": 773}
 CLASS_NAMES = ["fire", "smoke"]

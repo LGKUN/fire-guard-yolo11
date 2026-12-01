@@ -17,8 +17,9 @@ EXP_ID = "__EXP_ID__"
 COMMIT_SHA = "__COMMIT_SHA__"
 REPO_URL = "__REPO_URL__"
 
-WORK = Path("/kaggle/working")
-REPO = WORK / "repo"
+WORK = Path("/kaggle/working")      # 持久化输出：只放 out/<EXP>
+SCRATCH = Path("/tmp/fireguard")    # 临时：仓库 clone、数据解压、训练中间产物
+REPO = SCRATCH / "repo"
 OUT = WORK / "out" / EXP_ID
 LOG = OUT / "train.log"
 
@@ -35,11 +36,12 @@ def run(cmd: list[str], env: dict, cwd: Path | None = None) -> int:
 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
+    SCRATCH.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env["TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"] = "1"
     env["PYTHONUNBUFFERED"] = "1"
     env["GIT_TERMINAL_PROMPT"] = "0"
-    env["MPLCONFIGDIR"] = str(WORK / ".mplconfig")
+    env["MPLCONFIGDIR"] = str(SCRATCH / ".mplconfig")
 
     meta = {
         "exp_id": EXP_ID,
