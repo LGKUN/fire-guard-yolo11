@@ -1,0 +1,12 @@
+# E1-2gpu：2×T4 新基线。yolo11n 从头训练，去泄漏划分，100 epoch。
+# 若该实验已由用户手动跑完，优先 ingest 已有结果，不重复消耗配额。
+id: E1-2gpu
+model: yolo11n.yaml
+epochs: 100
+batch: 32
+device: "0,1"
+workers: 2
+imgsz: 640
+seed: 0
+pretrained: false
+notes: "2xT4 new baseline; yolo11n from scratch; clean split"

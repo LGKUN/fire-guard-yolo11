@@ -1,0 +1,13 @@
+# 基础设施冒烟配置：只用于验证 Kaggle 自动化链路。
+# 这不是正式实验，不登记到 PROGRESS.md 实验表，不用于任何论文结论。
+id: SMOKE
+model: yolo11n.yaml
+epochs: 2
+fraction: 0.02
+batch: 8
+device: "0"
+workers: 2
+imgsz: 640
+seed: 0
+pretrained: false
+notes: "infra smoke only; never register as a formal experiment"
