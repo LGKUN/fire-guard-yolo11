@@ -60,8 +60,11 @@ def main() -> int:
             ["python", "-m", "pip", "show", "ultralytics"],
         ):
             f.write("$ " + " ".join(cmd) + "\n")
-            p = subprocess.run(cmd, capture_output=True, text=True, env=env)
-            f.write((p.stdout or "") + (p.stderr or "") + "\n")
+            try:
+                p = subprocess.run(cmd, capture_output=True, text=True, env=env)
+                f.write((p.stdout or "") + (p.stderr or "") + "\n")
+            except FileNotFoundError:
+                f.write(f"[not found] {cmd[0]}\n\n")
 
     if run(["git", "clone", "--filter=blob:none", REPO_URL, str(REPO)], env) != 0:
         log("CLONE_FAILED")
