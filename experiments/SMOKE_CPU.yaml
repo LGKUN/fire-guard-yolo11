@@ -1,0 +1,13 @@
+# 基础设施冒烟（CPU）：只验证 Kaggle 自动化链路，不是正式实验。
+# imgsz=320 仅为 CPU 快速验证；正式实验必须 640。
+id: SMOKE_CPU
+model: yolo11n.yaml
+epochs: 1
+fraction: 0.01
+batch: 4
+device: "cpu"
+workers: 2
+imgsz: 320
+seed: 0
+pretrained: false
+notes: "infra smoke on CPU only; NEVER use for model metrics"

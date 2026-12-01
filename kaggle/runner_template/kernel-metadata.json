@@ -1,11 +1,11 @@
 {
-  "id": "__KAGGLE_USER__/fireguard-runner",
+  "id": "__KAGGLE_USER__/__KERNEL_SLUG__",
   "title": "FireGuard Runner",
   "code_file": "run.py",
   "language": "python",
   "kernel_type": "script",
   "is_private": true,
-  "enable_gpu": true,
+  "enable_gpu": __ENABLE_GPU__,
   "enable_internet": true,
   "enable_tpu": false,
   "dataset_sources": [
