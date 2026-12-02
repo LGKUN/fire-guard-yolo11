@@ -1,0 +1,11 @@
+# E8：yolo11n + C(PGI-Aux/DetectAux) alone，2×T4 新协议。
+id: E8
+model: ultralytics/cfg/models/11/yolo11n-fire-E8-PGI.yaml
+epochs: 100
+batch: 32
+device: "0,1"
+workers: 2
+imgsz: 640
+seed: 0
+pretrained: false
+notes: "yolo11n + DetectAux (PGI-Aux) only; 2xT4 new protocol"
