@@ -25,16 +25,19 @@ LOG = OUT / "train.log"
 
 
 def log(msg: str) -> None:
+    """Print and flush immediately (Kaggle streams it to kernel logs)."""
     print(msg, flush=True)
 
 
 def run(cmd: list[str], env: dict, cwd: Path | None = None) -> int:
+    """Run a command and return its exit code."""
     log("+ " + " ".join(shlex.quote(c) for c in cmd))
-    p = subprocess.run(cmd, cwd=str(cwd) if cwd else None, env=env)
+    p = subprocess.run(cmd, cwd=str(cwd) if cwd else None, env=env, check=False)
     return p.returncode
 
 
 def main() -> int:
+    """Entry point for the Kaggle runner kernel."""
     OUT.mkdir(parents=True, exist_ok=True)
     SCRATCH.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
@@ -82,6 +85,16 @@ def main() -> int:
     if head != COMMIT_SHA:
         log(f"SHA_MISMATCH expected={COMMIT_SHA} actual={head}")
         return 1
+
+    # 依赖自检：仓库内 ultralytics 可导入则跳过；否则按 requirements 安装（torch 不在其中）
+    dep_script = (
+        f"cd {shlex.quote(str(REPO))} && "
+        f"python -c 'import ultralytics' >/dev/null 2>&1 || "
+        f"(python -m pip install -q -r requirements.txt 2>&1 | tee {shlex.quote(str(OUT / 'pip.log'))})"
+    )
+    dep_rc = run(["bash", "-o", "pipefail", "-c", dep_script], env, cwd=REPO)
+    if dep_rc != 0:
+        log(f"PIP_INSTALL_FAILED rc={dep_rc}（继续，训练若缺依赖会给出具体模块）")
 
     # tee：既写文件，也让 Kaggle 的 kernels logs 能看到输出
     script = (
