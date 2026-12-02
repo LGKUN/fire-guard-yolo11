@@ -280,7 +280,7 @@ def evaluate_test(best: Path, data_yaml: Path, cfg: dict, out_dir: Path) -> dict
             batch=int(cfg["batch"]),
             device=first_dev,
             workers=int(cfg["workers"]),
-            plots=False,
+            plots=True,
             verbose=False,
             project=str(out_dir / "test_eval"),
             name="test",
