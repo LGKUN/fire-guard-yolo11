@@ -111,52 +111,70 @@ def _extract_tar(tar_path: Path, dest: Path) -> Path:
     raise FileNotFoundError(f"解压后找不到 train/valid/test 结构：{dest}")
 
 
+def _walk_input_tree(root: Path, max_depth: int = 8):
+    """遍历 /kaggle/input，跟随挂载软链，限制深度并防止循环。"""
+    import os as _os
+
+    seen: set[str] = set()
+    for dirpath, dirnames, filenames in _os.walk(root, followlinks=True):
+        real = _os.path.realpath(dirpath)
+        if real in seen:
+            dirnames[:] = []
+            continue
+        seen.add(real)
+        p = Path(dirpath)
+        try:
+            depth = len(p.relative_to(root).parts)
+        except ValueError:
+            depth = 0
+        if depth >= max_depth:
+            dirnames[:] = []
+        yield p, dirnames, filenames
+
+
 def find_data_root(cli_root: str | None) -> Path:
-    candidates: list[Path] = []
+    direct: list[Path] = []
     if cli_root:
-        candidates.append(Path(cli_root).expanduser())
+        direct.append(Path(cli_root).expanduser())
     # 本机默认位置
-    candidates.append(ROOT.parent / "datasets" / "indoor-fire-smoke-clean")
+    direct.append(ROOT.parent / "datasets" / "indoor-fire-smoke-clean")
+    for c in direct:
+        if has_clean_split(c):
+            log(f"[data] found dataset root: {c.resolve()}")
+            return c.resolve()
 
     kaggle_input = Path("/kaggle/input")
     if kaggle_input.is_dir():
-        candidates += sorted(kaggle_input.glob("*/indoor-fire-smoke-clean"))
-        candidates += sorted(kaggle_input.glob("indoor-fire-smoke-clean"))
-        # 数据集直接按 train/valid/test 目录上传的布局
-        for pattern in ("*/train", "*/*/train"):
-            for train_dir in sorted(kaggle_input.glob(pattern)):
-                if (train_dir / "images").is_dir():
-                    candidates.append(train_dir.parent)
-
-    for c in candidates:
-        try:
-            if has_clean_split(c):
-                log(f"[data] found dataset root: {c.resolve()}")
-                return c.resolve()
-        except OSError:
-            continue
-
-    # tar 兜底（Kaggle Dataset 上传的是 indoor-fire-smoke-clean.tar）
-    if kaggle_input.is_dir():
         tars: list[Path] = []
-        for pattern in ("*.tar", "*.tar.gz", "*.tgz"):
-            tars += sorted(kaggle_input.rglob(pattern))
+        tree: list[str] = []
+        for p, _dirnames, filenames in _walk_input_tree(kaggle_input):
+            try:
+                rel = str(p.relative_to(kaggle_input)) or "."
+            except ValueError:
+                rel = str(p)
+            if len(tree) < 60:
+                tree.append(rel + "/")
+            if has_clean_split(p):
+                log(f"[data] found dataset root: {p.resolve()}")
+                return p.resolve()
+            for fn in filenames:
+                low = fn.lower()
+                if low.endswith((".tar", ".tar.gz", ".tgz")) and ("indoor" in low or "fire" in low):
+                    tars.append(p / fn)
+        # tar 兜底（Kaggle Dataset 上传的是 indoor-fire-smoke-clean.tar）
         for tar_path in tars:
-            if "indoor-fire" not in tar_path.name.lower():
-                continue
             try:
                 return _extract_tar(tar_path, WORK / "data").resolve()
             except Exception as exc:
                 log(f"[data] extract failed for {tar_path}: {exc}")
+        raise FileNotFoundError(
+            "找不到去泄漏数据集（需要 train/images、valid/images）。\n"
+            f"/kaggle/input 目录树（前 60 项）: {tree}\n"
+            "请确认 Kaggle Dataset 已挂载，或用 --data-root 指定。"
+        )
 
-    listing = []
-    if kaggle_input.is_dir():
-        listing = [str(p.relative_to(kaggle_input)) for p in list(kaggle_input.iterdir())[:20]]
     raise FileNotFoundError(
-        "找不到去泄漏数据集（需要 train/images、valid/images）。\n"
-        f"已检查: {[str(c) for c in candidates]}\n"
-        f"/kaggle/input 内容: {listing}\n"
-        "请确认 Kaggle Dataset 已挂载，或用 --data-root 指定。"
+        "找不到去泄漏数据集；/kaggle/input 不存在，且本机默认路径也没有。"
     )
 
 
