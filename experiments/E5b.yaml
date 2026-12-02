@@ -1,0 +1,12 @@
+# E5b：yolo11n + CAA@P4（模块 B 单独），2×T4 新协议。
+# auto:E5b 按文件内容定位 cfg/models/11 下的 E5b 配置，避免依赖被遮蔽的文件名。
+id: E5b
+model: "auto:E5b"
+epochs: 100
+batch: 32
+device: "0,1"
+workers: 2
+imgsz: 640
+seed: 0
+pretrained: false
+notes: "yolo11n + CAA@P4 only (module B); 2xT4 new protocol"

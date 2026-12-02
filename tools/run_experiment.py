@@ -225,6 +225,21 @@ def load_config(exp: str, config_dir: Path) -> dict:
 
 def resolve_model(model: str) -> str:
     model = str(model)
+    if model.startswith("auto:"):
+        token = model.split(":", 1)[1].strip()
+        cfg_dir = ROOT / "ultralytics" / "cfg" / "models" / "11"
+        matches = []
+        for p in sorted(cfg_dir.glob("*.yaml")):
+            try:
+                if token in p.read_text(encoding="utf-8", errors="ignore"):
+                    matches.append(p)
+            except Exception:
+                continue
+        if len(matches) != 1:
+            raise RuntimeError(
+                f"auto:{token} 匹配到 {len(matches)} 个模型配置：{[m.name for m in matches]}"
+            )
+        return str(matches[0])
     if "/" in model or "\\" in model:
         p = Path(model)
         if not p.is_absolute():
