@@ -1,0 +1,5 @@
+# E7-sgd：累计消融 +A+B+C（DeepDBB + CAA@P4 + PGI-Aux），固定协议。
+# 所有训练超参取自 experiments/_protocol.yaml，此处不得覆盖。
+id: E7-sgd
+model: ultralytics/cfg/models/11/yolo11n-fire-E7-DeepDBB-CAA-PGI.yaml
+notes: "cumulative +A+B+C under fixed protocol SGD 0.01 / 150e"

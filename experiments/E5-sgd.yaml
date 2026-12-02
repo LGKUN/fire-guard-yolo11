@@ -1,0 +1,5 @@
+# E5-sgd：累计消融 +A（C3k2_DeepDBB，颈部），固定协议。
+# 所有训练超参取自 experiments/_protocol.yaml，此处不得覆盖。
+id: E5-sgd
+model: ultralytics/cfg/models/11/yolo11n-fire-E5-DeepDBB.yaml
+notes: "cumulative +A (DeepDBB) under fixed protocol SGD 0.01 / 150e"
