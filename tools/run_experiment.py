@@ -75,6 +75,9 @@ def setup_env() -> None:
     os.environ["MPLCONFIGDIR"] = str(WORK / ".mplconfig")
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
+    # DDP 子进程是新的 Python 进程，不会继承 sys.path；用 PYTHONPATH 让它能找到仓库内 ultralytics
+    old_pp = os.environ.get("PYTHONPATH")
+    os.environ["PYTHONPATH"] = str(ROOT) + (os.pathsep + old_pp if old_pp else "")
     sys.path.insert(0, str(ROOT))
 
 
