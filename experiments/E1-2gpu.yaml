@@ -1,3 +1,4 @@
+# 旧协议（100e / AdamW auto）：仅保留作预实验记录；正式实验用 E1-2gpu-sgd.yaml。
 # E1-2gpu：2×T4 新基线。yolo11n 从头训练，去泄漏划分，100 epoch。
 # 若该实验已由用户手动跑完，优先 ingest 已有结果，不重复消耗配额。
 id: E1-2gpu

@@ -1,3 +1,4 @@
+# 旧协议（100e / AdamW auto）：仅保留作预实验记录；正式实验用 E5b-sgd.yaml。
 # E5b：yolo11n + CAA@P4（模块 B 单独），2×T4 新协议。
 # auto:E5b 按文件内容定位 cfg/models/11 下的 E5b 配置，避免依赖被遮蔽的文件名。
 id: E5b

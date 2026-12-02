@@ -36,20 +36,15 @@ EXPECTED_COUNTS = {"train": 3482, "valid": 745, "test": 773}
 CLASS_NAMES = ["fire", "smoke"]
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
-DEFAULTS = {
-    "model": "yolo11n.yaml",
-    "epochs": 100,
-    "batch": 32,
-    "device": "0,1",
-    "workers": 2,
-    "imgsz": 640,
-    "seed": 0,
-    "pretrained": False,
-    "fraction": 1.0,
-    "patience": 50,
-    "save_period": 5,
-    "plots": True,
-}
+PROTOCOL_PATH = ROOT / "experiments" / "_protocol.yaml"
+
+
+def load_protocol() -> dict:
+    import yaml
+
+    if not PROTOCOL_PATH.is_file():
+        raise FileNotFoundError(f"固定协议文件不存在：{PROTOCOL_PATH}")
+    return yaml.safe_load(PROTOCOL_PATH.read_text(encoding="utf-8")) or {}
 
 
 def log(msg: str) -> None:
@@ -216,8 +211,16 @@ def load_config(exp: str, config_dir: Path) -> dict:
     path = config_dir / f"{exp}.yaml"
     if not path.is_file():
         raise FileNotFoundError(f"实验配置不存在：{path}")
+    protocol = load_protocol()
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    cfg = {**DEFAULTS, **raw}
+    if not exp.startswith("SMOKE"):
+        for key, value in protocol.items():
+            if key in raw and raw[key] != value:
+                raise RuntimeError(
+                    f"{path} 试图覆盖固定协议 {key}={raw[key]!r}（协议值 {value!r}）；"
+                    "请改 experiments/_protocol.yaml，或使用 SMOKE_* 调试配置。"
+                )
+    cfg = {"model": "yolo11n.yaml", **protocol, **raw}
     if cfg.get("id") != exp:
         raise RuntimeError(f"{path} 的 id={cfg.get('id')!r} 与文件名 {exp!r} 不一致")
     return cfg
@@ -327,11 +330,23 @@ def evaluate_test(best: Path, data_yaml: Path, cfg: dict, out_dir: Path) -> dict
 
 def run(args: argparse.Namespace) -> int:
     cfg = load_config(args.exp, Path(args.config_dir))
-    # 命令行覆盖（用于 SMOKE / 调试）
-    for key in ("epochs", "fraction", "batch", "device", "workers", "imgsz", "seed"):
-        val = getattr(args, key, None)
-        if val is not None:
-            cfg[key] = val
+    protocol = load_protocol()
+    if args.exp.startswith("SMOKE"):
+        # 基础设施冒烟允许覆盖；不是正式实验
+        for key in ("epochs", "fraction", "batch", "device", "workers", "imgsz", "seed"):
+            val = getattr(args, key, None)
+            if val is not None:
+                cfg[key] = val
+    else:
+        overrides = [
+            key
+            for key in ("epochs", "fraction", "batch", "device", "workers", "imgsz", "seed")
+            if getattr(args, key, None) is not None
+        ]
+        if overrides:
+            raise RuntimeError(f"正式实验不允许命令行覆盖固定协议：{overrides}；请改 experiments/_protocol.yaml")
+    if str(cfg.get("optimizer", "")).lower() == "auto":
+        raise RuntimeError("禁止 optimizer=auto；请在 experiments/_protocol.yaml 固定优化器")
     cfg["pretrained"] = bool(cfg.get("pretrained", False))
     if cfg["pretrained"]:
         raise RuntimeError("训练协议要求 pretrained=False；配置里不能为 True")
@@ -347,6 +362,8 @@ def run(args: argparse.Namespace) -> int:
 
     log("=== CONFIG ===")
     log(json.dumps({"exp": args.exp, "cfg": cfg, "data_root": str(data_root), "out": str(out_dir)}, ensure_ascii=False, indent=2))
+    log("=== PROTOCOL（固定，不得覆盖）===")
+    log(json.dumps(protocol, ensure_ascii=False, indent=2))
 
     if args.dry_run:
         try:
@@ -397,15 +414,28 @@ def run(args: argparse.Namespace) -> int:
         patience=int(cfg["patience"]),
         save_period=int(cfg["save_period"]),
         seed=int(cfg["seed"]),
+        optimizer=str(cfg["optimizer"]),
+        lr0=float(cfg["lr0"]),
+        lrf=float(cfg["lrf"]),
+        momentum=float(cfg["momentum"]),
+        weight_decay=float(cfg["weight_decay"]),
+        warmup_epochs=float(cfg["warmup_epochs"]),
+        warmup_momentum=float(cfg["warmup_momentum"]),
+        warmup_bias_lr=float(cfg["warmup_bias_lr"]),
+        nbs=int(cfg["nbs"]),
+        cos_lr=bool(cfg["cos_lr"]),
+        amp=bool(cfg["amp"]),
+        deterministic=bool(cfg["deterministic"]),
+        close_mosaic=int(cfg["close_mosaic"]),
         pretrained=False,
         use_simotm="RGB",
         channels=3,
         project=str(WORK / "outputs"),
         name=args.exp,
         exist_ok=False,
-        cache=False,
+        cache=bool(cfg["cache"]),
         plots=bool(cfg["plots"]),
-        val=True,
+        val=bool(cfg["val"]),
     )
     train_seconds = time.time() - t0
 
@@ -433,6 +463,7 @@ def run(args: argparse.Namespace) -> int:
         "gpus": [torch.cuda.get_device_name(i) for i in range(gpu_count)],
         "dataset": {"root": str(data_root), "counts": counts},
         "config": cfg,
+        "protocol": protocol,
         "params": params,
         "train_seconds": round(train_seconds, 2),
         "run_dir": str(run_dir),

@@ -1,0 +1,5 @@
+# E5b-sgd：CAA@P4（模块 B）在固定协议下的重跑。
+# 所有训练超参取自 experiments/_protocol.yaml，此处不得覆盖。
+id: E5b-sgd
+model: "auto:E5b"
+notes: "CAA@P4 (module B) re-run under fixed protocol SGD 0.01 / 150e"

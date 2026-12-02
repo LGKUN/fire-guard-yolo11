@@ -1,3 +1,4 @@
+# 旧协议（100e / AdamW auto）：仅保留作预实验记录；正式实验用 E8-sgd.yaml。
 # E8：yolo11n + C(PGI-Aux/DetectAux) alone，2×T4 新协议。
 id: E8
 model: ultralytics/cfg/models/11/yolo11n-fire-E8-PGI.yaml
