@@ -300,6 +300,8 @@ def evaluate_test(best: Path, data_yaml: Path, cfg: dict, out_dir: Path) -> dict
             project=str(out_dir / "test_eval"),
             name="test",
             exist_ok=True,
+            use_simotm="RGB",
+            channels=3,
         )
         names = metrics.names if isinstance(metrics.names, dict) else dict(enumerate(metrics.names))
         ap50 = metrics.box.ap50
