@@ -1,0 +1,4 @@
+# E9a：单模块筛选 B2(P4-DualFrequencyContext)，固定协议。
+id: E9a
+model: ultralytics/cfg/models/11/yolo11n-fire-E9a-DFC.yaml
+notes: "single-module screen B2 P4 dual-frequency context under fixed protocol SGD 0.01 / 150e"

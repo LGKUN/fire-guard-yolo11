@@ -1,0 +1,4 @@
+# E9c：A1(P3-FEM)+B1(P5-Context)+B2(P4-DFC)+C(DetectAux)，固定协议。
+id: E9c
+model: ultralytics/cfg/models/11/yolo11n-fire-E9c-FEM-P5Context-Aux-DFC.yaml
+notes: "A1+B1+C+B2 under fixed protocol SGD 0.01 / 150e"

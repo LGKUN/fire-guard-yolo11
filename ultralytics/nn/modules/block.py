@@ -3412,3 +3412,54 @@ class C2PSA_Context(C2PSA):
 
     def forward(self, x):
         return self.ctx(super().forward(x))
+
+
+# ---------------------------------------------------------------------------------------
+# B2: P4 dual-frequency smoke context (self-designed for large, diffuse smoke).
+# Low branch: 5x5 avg-pool low-pass -> 1x1 reduce -> parallel DW dilated 1/2/4 -> 1x1.
+# High branch: residual high-pass -> 1x1 -> DW 3x3 -> 1x1.
+# Fuse + SE; additive residual. All ops are RKNN-friendly (no FFT/custom CUDA).
+# ---------------------------------------------------------------------------------------
+class DualFrequencyContext(nn.Module):
+    """Dual-frequency context: low-frequency smoke body + high-frequency boundaries."""
+
+    def __init__(self, c, bottleneck=8):
+        super().__init__()
+        hidden = max(c // bottleneck, 8)
+        self.lowpass = nn.AvgPool2d(kernel_size=5, stride=1, padding=2, count_include_pad=False)
+        self.low_cv1 = Conv(c, hidden, 1)
+        self.low_dw1 = Conv(hidden, hidden, 3, 1, g=hidden, d=1)
+        self.low_dw2 = Conv(hidden, hidden, 3, 1, g=hidden, d=2)
+        self.low_dw3 = Conv(hidden, hidden, 3, 1, g=hidden, d=4)
+        self.low_cv2 = Conv(3 * hidden, hidden, 1)
+        self.high_cv1 = Conv(c, hidden, 1)
+        self.high_dw = Conv(hidden, hidden, 3, 1, g=hidden)
+        self.high_cv2 = Conv(hidden, hidden, 1)
+        self.fuse = Conv(2 * hidden, c, 1)
+        se_hidden = max(c // 4, 8)
+        self.se = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1),
+            Conv(c, se_hidden, 1),
+            Conv(se_hidden, c, 1, act=False),
+            nn.Sigmoid(),
+        )
+
+    def forward(self, x):
+        low_in = self.lowpass(x)
+        y = self.low_cv1(low_in)
+        y = torch.cat((self.low_dw1(y), self.low_dw2(y), self.low_dw3(y)), 1)
+        low = self.low_cv2(y)
+        high = self.high_cv2(self.high_dw(self.high_cv1(x - low_in)))
+        out = self.fuse(torch.cat((low, high), 1))
+        return x + out * self.se(out)
+
+
+class C3k2_DFC(C3k2):
+    """C3k2 followed by dual-frequency context; same channel, P4 smoke enhancement (B2)."""
+
+    def __init__(self, c1, c2, n=1, c3k=False, e=0.5, g=1, shortcut=True):
+        super().__init__(c1, c2, n, c3k, e, g, shortcut)
+        self.dfc = DualFrequencyContext(c2)
+
+    def forward(self, x):
+        return self.dfc(super().forward(x))
