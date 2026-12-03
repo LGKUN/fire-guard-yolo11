@@ -3380,3 +3380,35 @@ class C3k2_FEM(C3k2):
 
     def forward(self, x):
         return self.fem(super().forward(x))
+
+
+# ---------------------------------------------------------------------------------------
+# B1: P5 additive dilated context (self-designed from MOGA / RFB / ASPP-lite).
+# 1x1 reduce -> three depthwise dilated branches (d=1/2/4) -> concat 1x1 -> residual add.
+# Pure Conv/BN/SiLU; additive (no gating); same-channel; P5 (20x20) cost is tiny.
+# ---------------------------------------------------------------------------------------
+class DilatedContext(nn.Module):
+    def __init__(self, c, bottleneck=8):
+        super().__init__()
+        hidden = max(c // bottleneck, 8)
+        self.cv1 = Conv(c, hidden, 1)
+        self.dw1 = Conv(hidden, hidden, 3, 1, g=hidden, d=1)
+        self.dw2 = Conv(hidden, hidden, 3, 1, g=hidden, d=2)
+        self.dw3 = Conv(hidden, hidden, 3, 1, g=hidden, d=4)
+        self.cv2 = Conv(3 * hidden, c, 1)
+
+    def forward(self, x):
+        y = self.cv1(x)
+        y = torch.cat((self.dw1(y), self.dw2(y), self.dw3(y)), 1)
+        return x + self.cv2(y)
+
+
+class C2PSA_Context(C2PSA):
+    """C2PSA followed by additive dilated context; same channel, P5 (B1)."""
+
+    def __init__(self, c1, c2, n=1, e=0.5):
+        super().__init__(c1, c2, n, e)
+        self.ctx = DilatedContext(c2)
+
+    def forward(self, x):
+        return self.ctx(super().forward(x))

@@ -1,0 +1,5 @@
+# E6b：单模块筛选 B1（P5-DilatedContext 加性空洞上下文），固定协议。
+# 所有训练超参取自 experiments/_protocol.yaml，此处不得覆盖。
+id: E6b
+model: ultralytics/cfg/models/11/yolo11n-fire-E6b-P5Context.yaml
+notes: "single B1 (P5-DilatedContext) under fixed protocol SGD 0.01 / 150e"
