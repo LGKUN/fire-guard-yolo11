@@ -72,7 +72,7 @@ from ultralytics.nn.modules import (
     Segment,
     TorchVision,
     WorldDetect,
-    v10Detect, DetectDeepDBB, DetectWDBB, DetectV8, DetectAux,
+    v10Detect, DetectDeepDBB, DetectWDBB, DetectV8, DetectAux, C3k2_FEM,
     Detect_LSCD, Segment_LSCD, Pose_LSCD, OBB_LSCD,
 )
 
@@ -1008,7 +1008,7 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
             C1,
             C2,
             C2f,
-            C3k2,C3k2_DeepDBB,C3k2_DBB,C3k2_WDBB,C2f_DeepDBB,C2f_WDBB,C2f_DBB,C3k_RDBB,C2f_RDBB,C3k2_RDBB,A2C2f,DSC3k2,
+            C3k2,C3k2_DeepDBB,C3k2_DBB,C3k2_WDBB,C2f_DeepDBB,C2f_WDBB,C2f_DBB,C3k_RDBB,C2f_RDBB,C3k2_RDBB,A2C2f,DSC3k2,C3k2_FEM,
             ConvNormLayer,BasicBlock,BottleNeck,
             MANet, MANet_FasterBlock, MANet_FasterCGLU,MANet_Star,
             RepNCSPELAN4,
@@ -1035,7 +1035,7 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
             C1,
             C2,
             C2f,
-            C3k2,C3k2_DeepDBB,C3k2_DBB,C3k2_WDBB,C2f_DeepDBB,C2f_WDBB,C2f_DBB,C3k_RDBB,C2f_RDBB,C3k2_RDBB,A2C2f,DSC3k2,
+            C3k2,C3k2_DeepDBB,C3k2_DBB,C3k2_WDBB,C2f_DeepDBB,C2f_WDBB,C2f_DBB,C3k_RDBB,C2f_RDBB,C3k2_RDBB,A2C2f,DSC3k2,C3k2_FEM,
             MANet, MANet_FasterBlock, MANet_FasterCGLU, MANet_Star,
             C2fAttn,
             C3,
@@ -1076,7 +1076,7 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
             if m in repeat_modules :
                 args.insert(2, n)  # number of repeats
                 n = 1
-            if m in (C3k2,):  # for M/L/X sizes
+            if m in (C3k2, C3k2_FEM):  # for M/L/X sizes
                 legacy = False
                 if scale in "mlx":
                     args[3] = True

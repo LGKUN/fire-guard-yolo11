@@ -1,0 +1,5 @@
+# E5f：累计消融 +A1（P3-FEM 加性多尺度细节），固定协议。
+# 所有训练超参取自 experiments/_protocol.yaml，此处不得覆盖。
+id: E5f
+model: ultralytics/cfg/models/11/yolo11n-fire-E5f-FEM-P3.yaml
+notes: "cumulative +A1 (P3-FEM) under fixed protocol SGD 0.01 / 150e"

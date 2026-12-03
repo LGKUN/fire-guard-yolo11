@@ -3311,3 +3311,72 @@ class Add2(nn.Module):
         # return torch.add(x[0], x[1])
 
 #------------------------------------------- GPT end---------------------------------------
+
+# ---------------------------------------------------------------------------------------
+# FEM (FFCA-YOLO, TGRS 2024) — A1: P3 additive multi-scale detail enhancement.
+# Source: references/科研资料/300+最新即插即用模块/ai缝合大王2025精选模块/5/6、FEM （IEEE 2024）.py
+# Renamed BasicConv -> FEMBasicConv to avoid collision with attention.BasicConv.
+# Pure Conv/BN/ReLU; no gating; same-channel input/output.
+# ---------------------------------------------------------------------------------------
+class FEMBasicConv(nn.Module):
+    def __init__(self, in_planes, out_planes, kernel_size, stride=1, padding=0, dilation=1,
+                 groups=1, relu=True, bn=True, bias=False):
+        super().__init__()
+        self.out_channels = out_planes
+        self.conv = nn.Conv2d(in_planes, out_planes, kernel_size=kernel_size, stride=stride,
+                              padding=padding, dilation=dilation, groups=groups, bias=bias)
+        self.bn = nn.BatchNorm2d(out_planes, eps=1e-5, momentum=0.01, affine=True) if bn else None
+        self.relu = nn.ReLU(inplace=True) if relu else None
+
+    def forward(self, x):
+        x = self.conv(x)
+        if self.bn is not None:
+            x = self.bn(x)
+        if self.relu is not None:
+            x = self.relu(x)
+        return x
+
+
+class FEMBlock(nn.Module):
+    """FEM: additive multi-scale feature enhancement (1x1/3x3, 1x3-3x1, dilation-5)."""
+
+    def __init__(self, in_planes, out_planes, stride=1, scale=0.1, map_reduce=8):
+        super().__init__()
+        self.scale = scale
+        self.out_channels = out_planes
+        inter_planes = max(in_planes // map_reduce, 1)
+        self.branch0 = nn.Sequential(
+            FEMBasicConv(in_planes, 2 * inter_planes, kernel_size=1, stride=stride),
+            FEMBasicConv(2 * inter_planes, 2 * inter_planes, kernel_size=3, stride=1, padding=1, relu=False),
+        )
+        self.branch1 = nn.Sequential(
+            FEMBasicConv(in_planes, inter_planes, kernel_size=1, stride=1),
+            FEMBasicConv(inter_planes, (inter_planes // 2) * 3, kernel_size=(1, 3), stride=stride, padding=(0, 1)),
+            FEMBasicConv((inter_planes // 2) * 3, 2 * inter_planes, kernel_size=(3, 1), stride=stride, padding=(1, 0)),
+            FEMBasicConv(2 * inter_planes, 2 * inter_planes, kernel_size=3, stride=1, padding=5, dilation=5, relu=False),
+        )
+        self.branch2 = nn.Sequential(
+            FEMBasicConv(in_planes, inter_planes, kernel_size=1, stride=1),
+            FEMBasicConv(inter_planes, (inter_planes // 2) * 3, kernel_size=(3, 1), stride=stride, padding=(1, 0)),
+            FEMBasicConv((inter_planes // 2) * 3, 2 * inter_planes, kernel_size=(1, 3), stride=stride, padding=(0, 1)),
+            FEMBasicConv(2 * inter_planes, 2 * inter_planes, kernel_size=3, stride=1, padding=5, dilation=5, relu=False),
+        )
+        self.ConvLinear = FEMBasicConv(6 * inter_planes, out_planes, kernel_size=1, stride=1, relu=False)
+        self.shortcut = FEMBasicConv(in_planes, out_planes, kernel_size=1, stride=stride, relu=False)
+        self.relu = nn.ReLU(inplace=False)
+
+    def forward(self, x):
+        out = torch.cat((self.branch0(x), self.branch1(x), self.branch2(x)), 1)
+        out = self.ConvLinear(out)
+        return self.relu(out * self.scale + self.shortcut(x))
+
+
+class C3k2_FEM(C3k2):
+    """C3k2 followed by FEM; same channel, P3 detail enhancement (A1)."""
+
+    def __init__(self, c1, c2, n=1, c3k=False, e=0.5, g=1, shortcut=True):
+        super().__init__(c1, c2, n, c3k, e, g, shortcut)
+        self.fem = FEMBlock(c2, c2)
+
+    def forward(self, x):
+        return self.fem(super().forward(x))
