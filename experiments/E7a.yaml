@@ -1,0 +1,4 @@
+# E7a：两两组合 A1(P3-FEM)+C(DetectAux)，固定协议。
+id: E7a
+model: ultralytics/cfg/models/11/yolo11n-fire-E7a-FEM-Aux.yaml
+notes: "pair A1+C under fixed protocol SGD 0.01 / 150e"

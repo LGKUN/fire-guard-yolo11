@@ -1,0 +1,4 @@
+# E7b：两两组合 B1(P5-DilatedContext)+C(DetectAux)，固定协议。
+id: E7b
+model: ultralytics/cfg/models/11/yolo11n-fire-E7b-P5Context-Aux.yaml
+notes: "pair B1+C under fixed protocol SGD 0.01 / 150e"
