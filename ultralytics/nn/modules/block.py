@@ -3437,10 +3437,12 @@ class DualFrequencyContext(nn.Module):
         self.high_cv2 = Conv(hidden, hidden, 1)
         self.fuse = Conv(2 * hidden, c, 1)
         se_hidden = max(c // 4, 8)
+        # Plain 1x1 conv in SE: BN on 1x1 spatial fails during model build (batch=1).
         self.se = nn.Sequential(
             nn.AdaptiveAvgPool2d(1),
-            Conv(c, se_hidden, 1),
-            Conv(se_hidden, c, 1, act=False),
+            nn.Conv2d(c, se_hidden, 1, bias=True),
+            nn.SiLU(inplace=True),
+            nn.Conv2d(se_hidden, c, 1, bias=True),
             nn.Sigmoid(),
         )
 
