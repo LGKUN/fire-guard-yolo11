@@ -3465,3 +3465,50 @@ class C3k2_DFC(C3k2):
 
     def forward(self, x):
         return self.dfc(super().forward(x))
+
+
+# ---------------------------------------------------------------------------------------
+# B2b: low-frequency global context (redesign after B2 val moved from smoke to fire).
+# B2 showed the high-pass + SE branch favored fire; keep only low-pass + dilated context.
+# Same-channel additive; P4 (C3k2_LFC) or P5 (C2PSA_LFC) variants.
+# ---------------------------------------------------------------------------------------
+class LowFrequencyContext(nn.Module):
+    """Low-pass large-context branch for large, diffuse smoke; no high-pass/SE."""
+
+    def __init__(self, c, bottleneck=8):
+        super().__init__()
+        hidden = max(c // bottleneck, 8)
+        self.lowpass = nn.AvgPool2d(kernel_size=5, stride=1, padding=2, count_include_pad=False)
+        self.cv1 = Conv(c, hidden, 1)
+        self.dw1 = Conv(hidden, hidden, 3, 1, g=hidden, d=1)
+        self.dw2 = Conv(hidden, hidden, 3, 1, g=hidden, d=2)
+        self.dw3 = Conv(hidden, hidden, 3, 1, g=hidden, d=4)
+        self.dw4 = Conv(hidden, hidden, 3, 1, g=hidden, d=8)
+        self.cv2 = Conv(4 * hidden, c, 1)
+
+    def forward(self, x):
+        y = self.cv1(self.lowpass(x))
+        y = torch.cat((self.dw1(y), self.dw2(y), self.dw3(y), self.dw4(y)), 1)
+        return x + self.cv2(y)
+
+
+class C3k2_LFC(C3k2):
+    """C3k2 followed by low-frequency context; same channel, P4 variant (B2b)."""
+
+    def __init__(self, c1, c2, n=1, c3k=False, e=0.5, g=1, shortcut=True):
+        super().__init__(c1, c2, n, c3k, e, g, shortcut)
+        self.lfc = LowFrequencyContext(c2)
+
+    def forward(self, x):
+        return self.lfc(super().forward(x))
+
+
+class C2PSA_LFC(C2PSA):
+    """C2PSA followed by low-frequency context; same channel, P5 variant (B2b)."""
+
+    def __init__(self, c1, c2, n=1, e=0.5):
+        super().__init__(c1, c2, n, e)
+        self.lfc = LowFrequencyContext(c2)
+
+    def forward(self, x):
+        return self.lfc(super().forward(x))

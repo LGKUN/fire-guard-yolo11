@@ -1,0 +1,4 @@
+# E9e：单模块筛选 B2b(P4-LowFrequencyContext)，固定协议。
+id: E9e
+model: ultralytics/cfg/models/11/yolo11n-fire-E9e-LFC-P4.yaml
+notes: "single-module screen B2b P4 low-frequency context under fixed protocol SGD 0.01 / 150e"
