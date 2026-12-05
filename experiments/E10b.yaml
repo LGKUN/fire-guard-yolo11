@@ -1,0 +1,4 @@
+# E10b：组合 A1(P3-FEM)+C(DetectAux)+B3(P4-ASC)，固定协议。
+id: E10b
+model: ultralytics/cfg/models/11/yolo11n-fire-E10b-FEM-Aux-ASC.yaml
+notes: "A1+C+ASC combination under fixed protocol SGD 0.01 / 150e"
