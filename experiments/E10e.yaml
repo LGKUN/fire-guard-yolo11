@@ -1,0 +1,4 @@
+# E10e：四模块累加 A1(P3-FEM)+C(DetectAux)+B3(P4-ASC)+B1(P5-DilatedContext)，固定协议。
+id: E10e
+model: ultralytics/cfg/models/11/yolo11n-fire-E10e-FEM-Aux-ASC-Ctx.yaml
+notes: "A1+C+ASC+B1 four-module accumulation under fixed protocol SGD 0.01 / 150e"
