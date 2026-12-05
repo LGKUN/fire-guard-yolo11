@@ -1,0 +1,4 @@
+# E10a：单模块筛选 B3(P4-AnisotropicStripContext)，固定协议。
+id: E10a
+model: ultralytics/cfg/models/11/yolo11n-fire-E10a-ASC.yaml
+notes: "single-module screen B3 P4 anisotropic strip context under fixed protocol SGD 0.01 / 150e"

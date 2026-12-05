@@ -3512,3 +3512,57 @@ class C2PSA_LFC(C2PSA):
 
     def forward(self, x):
         return self.lfc(super().forward(x))
+
+
+# ---------------------------------------------------------------------------------------
+# B3: anisotropic strip context (P4). MSCA-style H/V strip kernels adapted to RK3568:
+# effective lengths 7/13/17 via depthwise strips with dilation 1/2/4 (kernel <= 7,
+# padding <= 8, all inside RKNN limits). Additive gated residual keeps the successful
+# additive pattern (B1/LFC) while the channel gate suppresses background response.
+# ---------------------------------------------------------------------------------------
+def _strip_conv(c, k, d):
+    """Depthwise strip conv with explicit padding (ultralytics autopad mishandles tuple dilation)."""
+    p = ((k[0] - 1) * d // 2, (k[1] - 1) * d // 2)
+    return nn.Sequential(
+        nn.Conv2d(c, c, k, 1, p, groups=c, dilation=d, bias=False),
+        nn.BatchNorm2d(c),
+        nn.SiLU(inplace=True),
+    )
+
+
+class StripContext(nn.Module):
+    """Anisotropic multi-scale strip context with channel gate; additive residual (B3)."""
+
+    def __init__(self, c, bottleneck=8):
+        super().__init__()
+        hidden = max(c // bottleneck, 8)
+        self.cv1 = Conv(c, hidden, 1)
+        self.sh1 = _strip_conv(hidden, (1, 7), 1)
+        self.sv1 = _strip_conv(hidden, (7, 1), 1)
+        self.sh2 = _strip_conv(hidden, (1, 7), 2)
+        self.sv2 = _strip_conv(hidden, (7, 1), 2)
+        self.sh3 = _strip_conv(hidden, (1, 5), 4)
+        self.sv3 = _strip_conv(hidden, (5, 1), 4)
+        # Plain 1x1 convs (no BN) so zero-init survives model build and gives exact identity.
+        self.cv2 = nn.Conv2d(6 * hidden, c, 1, bias=True)
+        self.gate = nn.Conv2d(6 * hidden, c, 1, bias=True)
+        nn.init.zeros_(self.cv2.weight)
+        nn.init.zeros_(self.cv2.bias)
+        nn.init.zeros_(self.gate.weight)
+        nn.init.zeros_(self.gate.bias)
+
+    def forward(self, x):
+        y = self.cv1(x)
+        z = torch.cat((self.sh1(y), self.sv1(y), self.sh2(y), self.sv2(y), self.sh3(y), self.sv3(y)), 1)
+        return x + self.cv2(z) * torch.sigmoid(self.gate(z))
+
+
+class C3k2_ASC(C3k2):
+    """C3k2 followed by anisotropic strip context; same channel, P4 variant (B3)."""
+
+    def __init__(self, c1, c2, n=1, c3k=False, e=0.5, g=1, shortcut=True):
+        super().__init__(c1, c2, n, c3k, e, g, shortcut)
+        self.asc = StripContext(c2)
+
+    def forward(self, x):
+        return self.asc(super().forward(x))
