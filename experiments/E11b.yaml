@@ -1,0 +1,4 @@
+# E11b：组合 E10b(A1+C+ASC)+N1(加权融合 neck)，固定协议。
+id: E11b
+model: ultralytics/cfg/models/11/yolo11n-fire-E11b-FEM-Aux-ASC-WF.yaml
+notes: "A1+C+ASC + weighted neck fusion under fixed protocol SGD 0.01 / 150e"
