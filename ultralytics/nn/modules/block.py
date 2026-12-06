@@ -3566,3 +3566,30 @@ class C3k2_ASC(C3k2):
 
     def forward(self, x):
         return self.asc(super().forward(x))
+
+
+# ---------------------------------------------------------------------------------------
+# Neck fusion: channel-gated two-input fusion (BiFPN-lite), drop-in replacement for Concat.
+# A shared bottleneck predicts per-branch, per-channel gates; 2*sigmoid keeps step-0
+# identity (gates=0.5 -> scale=1). Output channels = c1 + c2, so the downstream C3k2 and
+# all layer indices stay unchanged. RKNN-friendly: 1x1 conv, sigmoid, mul, concat;
+# gates are C-channel (no [b,1,h,w] broadcasting).
+# ---------------------------------------------------------------------------------------
+class WeightedFusion2(nn.Module):
+    """Channel-gated fusion of two feature maps; output channels = c1 + c2 (Concat-compatible)."""
+
+    def __init__(self, c1, c2, bottleneck=8):
+        super().__init__()
+        hidden = max((c1 + c2) // bottleneck, 8)
+        self.cv = Conv(c1 + c2, hidden, 1)
+        self.g1 = nn.Conv2d(hidden, c1, 1, bias=True)
+        self.g2 = nn.Conv2d(hidden, c2, 1, bias=True)
+        nn.init.zeros_(self.g1.weight)
+        nn.init.zeros_(self.g1.bias)
+        nn.init.zeros_(self.g2.weight)
+        nn.init.zeros_(self.g2.bias)
+
+    def forward(self, x):
+        x1, x2 = x
+        z = self.cv(torch.cat((x1, x2), 1))
+        return torch.cat((x1 * (2.0 * torch.sigmoid(self.g1(z))), x2 * (2.0 * torch.sigmoid(self.g2(z)))), 1)

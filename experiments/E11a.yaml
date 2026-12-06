@@ -1,0 +1,4 @@
+# E11a：单模块筛选 N1(加权融合 Concat，BiFPN-lite)，固定协议。
+id: E11a
+model: ultralytics/cfg/models/11/yolo11n-fire-E11a-WF.yaml
+notes: "neck channel-gated fusion replacing 4 Concat nodes under fixed protocol SGD 0.01 / 150e"
