@@ -1,0 +1,4 @@
+# E11e：备选 N2(SPPF→SPPELAN，P5 语义层)，固定协议。
+id: E11e
+model: ultralytics/cfg/models/11/yolo11n-fire-E11e-SPPELAN.yaml
+notes: "SPPELAN replacement at P5 screen under fixed protocol SGD 0.01 / 150e"

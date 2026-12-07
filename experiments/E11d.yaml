@@ -1,0 +1,4 @@
+# E11d：组合 E11c(v12 风格 backbone)+A1+C+ASC，固定协议。
+id: E11d
+model: ultralytics/cfg/models/11/yolo11n-fire-E11d-V12Backbone-FEM-Aux-ASC.yaml
+notes: "v12-style backbone + A1+C+ASC under fixed protocol SGD 0.01 / 150e"
