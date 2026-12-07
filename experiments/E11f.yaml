@@ -1,0 +1,4 @@
+# E11f：组合 A1+C+N1(FEM+DetectAux+neck 加权融合，无 ASC)，固定协议。
+id: E11f
+model: ultralytics/cfg/models/11/yolo11n-fire-E11f-FEM-Aux-WF.yaml
+notes: "A1+C+weighted neck fusion (no ASC) under fixed protocol SGD 0.01 / 150e"
