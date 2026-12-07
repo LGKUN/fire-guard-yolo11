@@ -1,0 +1,4 @@
+# E11c：单模块筛选 B1(v12 风格 backbone，L6/L8 A2C2f，去 SPPF/C2PSA)，固定协议。
+id: E11c
+model: ultralytics/cfg/models/11/yolo11n-fire-E11c-V12Backbone.yaml
+notes: "v12-style area-attention backbone (A2C2f at P4/P5) screen under fixed protocol SGD 0.01 / 150e"
