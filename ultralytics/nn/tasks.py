@@ -72,7 +72,7 @@ from ultralytics.nn.modules import (
     Segment,
     TorchVision,
     WorldDetect,
-    v10Detect, DetectDeepDBB, DetectWDBB, DetectV8, DetectAux, C3k2_FEM, C2PSA_Context, C3k2_DFC, C3k2_LFC, C2PSA_LFC, C3k2_ASC,
+    v10Detect, DetectDeepDBB, DetectWDBB, DetectV8, DetectAux, C3k2_FEM, C2PSA_Context, C3k2_DFC, C3k2_LFC, C2PSA_LFC, C3k2_ASC, C2PSA_ASC,
     Detect_LSCD, Segment_LSCD, Pose_LSCD, OBB_LSCD,
 )
 
@@ -1004,6 +1004,7 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
             C2PSA,
             C2PSA_Context,
             C2PSA_LFC,
+            C2PSA_ASC,
             DWConv,
             Focus,
             BottleneckCSP,YOLOv4_BottleneckCSP,YOLOv4_Bottleneck,
@@ -1050,6 +1051,7 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
             C2PSA,
             C2PSA_Context,
             C2PSA_LFC,
+            C2PSA_ASC,
         }
     )
     # print(globals())

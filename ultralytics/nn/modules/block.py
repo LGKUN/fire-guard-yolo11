@@ -3568,6 +3568,17 @@ class C3k2_ASC(C3k2):
         return self.asc(super().forward(x))
 
 
+class C2PSA_ASC(C2PSA):
+    """C2PSA followed by anisotropic strip context; same channel, P5 variant (B3)."""
+
+    def __init__(self, c1, c2, n=1, e=0.5):
+        super().__init__(c1, c2, n, e)
+        self.asc = StripContext(c2)
+
+    def forward(self, x):
+        return self.asc(super().forward(x))
+
+
 # ---------------------------------------------------------------------------------------
 # Neck fusion: channel-gated two-input fusion (BiFPN-lite), drop-in replacement for Concat.
 # A shared bottleneck predicts per-branch, per-channel gates; 2*sigmoid keeps step-0

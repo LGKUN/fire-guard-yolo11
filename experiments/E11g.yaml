@@ -1,0 +1,4 @@
+# E11g：单模块筛选 B3@P5(C2PSA_ASC)，固定协议。
+id: E11g
+model: ultralytics/cfg/models/11/yolo11n-fire-E11g-ASC-P5.yaml
+notes: "single-module screen B3 strip context at P5 under fixed protocol SGD 0.01 / 150e"
