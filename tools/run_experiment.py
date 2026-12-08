@@ -99,7 +99,14 @@ def count_images(path: Path) -> int:
 
 
 def has_clean_split(path: Path) -> bool:
-    return (path / "train" / "images").is_dir() and (path / "valid" / "images").is_dir()
+    return (path / "train" / "images").is_dir() and (
+        (path / "valid" / "images").is_dir() or (path / "val" / "images").is_dir()
+    )
+
+
+def val_dir_name(path: Path) -> str:
+    """主数据集用 valid/，Home Fire Dataset 用 val/。"""
+    return "valid" if (path / "valid" / "images").is_dir() else "val"
 
 
 def _extract_tar(tar_path: Path, dest: Path) -> Path:
@@ -199,7 +206,12 @@ def find_data_root(cli_root: str | None, dataset_key: str = "indoor") -> Path:
 
 
 def validate_dataset(root: Path, expected: dict[str, int] | None = None) -> dict[str, int]:
-    counts = {split: count_images(root / split / "images") for split in ("train", "valid", "test")}
+    vname = val_dir_name(root)
+    counts = {
+        "train": count_images(root / "train" / "images"),
+        "valid": count_images(root / vname / "images"),
+        "test": count_images(root / "test" / "images"),
+    }
     exp = expected or EXPECTED_COUNTS
     bad = {k: (counts[k], v) for k, v in exp.items() if counts[k] != v}
     if bad:
@@ -282,7 +294,7 @@ def write_data_yaml(root: Path, dataset_key: str = "indoor") -> Path:
     data = {
         "path": str(root),
         "train": "train/images",
-        "val": "valid/images",
+        "val": f"{val_dir_name(root)}/images",
         "test": "test/images",
         "nc": len(CLASS_NAMES),
         "names": CLASS_NAMES,
