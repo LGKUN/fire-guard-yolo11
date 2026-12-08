@@ -36,6 +36,22 @@ EXPECTED_COUNTS = {"train": 3482, "valid": 745, "test": 773}
 CLASS_NAMES = ["fire", "smoke"]
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
+# 数据集注册表：本地默认根目录、冻结划分计数、生成的 data yaml 名。
+# 主数据集 indoor-fire-smoke-clean（Roboflow，CC BY 4.0，去泄漏）；
+# 对比数据集 Home Fire Dataset（PengBo0，CC BY-NC 4.0，3900/1300/1300）。
+DATASETS: dict[str, dict] = {
+    "indoor": {
+        "root": ROOT.parent / "datasets" / "indoor-fire-smoke-clean",
+        "counts": {"train": 3482, "valid": 745, "test": 773},
+        "yaml_name": "indoor.yaml",
+    },
+    "homefire": {
+        "root": ROOT.parent / "datasets" / "Home Fire Dataset",
+        "counts": {"train": 3900, "valid": 1300, "test": 1300},
+        "yaml_name": "homefire.yaml",
+    },
+}
+
 PROTOCOL_PATH = ROOT / "experiments" / "_protocol.yaml"
 
 
@@ -130,13 +146,19 @@ def _walk_input_tree(root: Path, max_depth: int = 8):
         yield p, dirnames, filenames
 
 
-def find_data_root(cli_root: str | None) -> Path:
-    direct: list[Path] = []
+def find_data_root(cli_root: str | None, dataset_key: str = "indoor") -> Path:
+    candidates: list[Path] = []
     if cli_root:
-        direct.append(Path(cli_root).expanduser())
-    # 本机默认位置
-    direct.append(ROOT.parent / "datasets" / "indoor-fire-smoke-clean")
-    for c in direct:
+        candidates.append(Path(cli_root).expanduser())
+    # 各数据集本机默认路径 + 注册的根目录
+    seen: set[Path] = set()
+    for key in ([dataset_key] if dataset_key in DATASETS else list(DATASETS)):
+        root = DATASETS[key]["root"]
+        if root.exists() and root not in seen:
+            candidates.append(root)
+            seen.add(root)
+            break
+    for c in candidates:
         if has_clean_split(c):
             log(f"[data] found dataset root: {c.resolve()}")
             return c.resolve()
@@ -157,34 +179,35 @@ def find_data_root(cli_root: str | None) -> Path:
                 return p.resolve()
             for fn in filenames:
                 low = fn.lower()
-                if low.endswith((".tar", ".tar.gz", ".tgz")) and ("indoor" in low or "fire" in low):
+                if low.endswith((".tar", ".tar.gz", ".tgz")) and ("indoor" in low or "fire" in low or "home" in low):
                     tars.append(p / fn)
-        # tar 兜底（Kaggle Dataset 上传的是 indoor-fire-smoke-clean.tar）
+        # tar 兜底（dataset 上传为 tar）
         for tar_path in tars:
             try:
                 return _extract_tar(tar_path, WORK / "data").resolve()
             except Exception as exc:
                 log(f"[data] extract failed for {tar_path}: {exc}")
         raise FileNotFoundError(
-            "找不到去泄漏数据集（需要 train/images、valid/images）。\n"
+            "找不到数据集（需要 train/images、valid/images）。\n"
             f"/kaggle/input 目录树（前 60 项）: {tree}\n"
             "请确认 Kaggle Dataset 已挂载，或用 --data-root 指定。"
         )
 
     raise FileNotFoundError(
-        "找不到去泄漏数据集；/kaggle/input 不存在，且本机默认路径也没有。"
+        "找不到数据集；/kaggle/input 不存在，且本机默认路径也没有。"
     )
 
 
-def validate_dataset(root: Path) -> dict[str, int]:
-    counts = {split: count_images(root / split / "images") for split in EXPECTED_COUNTS}
-    bad = {k: (counts[k], v) for k, v in EXPECTED_COUNTS.items() if counts[k] != v}
+def validate_dataset(root: Path, expected: dict[str, int] | None = None) -> dict[str, int]:
+    counts = {split: count_images(root / split / "images") for split in ("train", "valid", "test")}
+    exp = expected or EXPECTED_COUNTS
+    bad = {k: (counts[k], v) for k, v in exp.items() if counts[k] != v}
     if bad:
         raise RuntimeError(
             f"数据计数与冻结划分不一致（实际/期望）：{bad}；"
-            "必须是 indoor-fire-smoke-clean（train 3482 / valid 745 / test 773）。"
+            f"数据集根目录：{root}。"
         )
-    # 若数据根带 yaml，校验类别顺序（clean 数据通常没有 yaml）
+    # 若数据根带 yaml，校验类别顺序
     for name in ("data.yaml", "indoor.yaml", "dataset.yaml"):
         y = root / name
         if y.is_file():
@@ -253,7 +276,7 @@ def resolve_model(model: str) -> str:
     return model  # 例如 yolo11n.yaml，由 ultralytics 在包内查找
 
 
-def write_data_yaml(root: Path) -> Path:
+def write_data_yaml(root: Path, dataset_key: str = "indoor") -> Path:
     import yaml
 
     data = {
@@ -264,7 +287,8 @@ def write_data_yaml(root: Path) -> Path:
         "nc": len(CLASS_NAMES),
         "names": CLASS_NAMES,
     }
-    out = WORK / "indoor.yaml"
+    yaml_name = DATASETS.get(dataset_key, {}).get("yaml_name", "indoor.yaml")
+    out = WORK / yaml_name
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
     log(f"[data] wrote {out}")
@@ -352,9 +376,13 @@ def run(args: argparse.Namespace) -> int:
         raise RuntimeError("训练协议要求 pretrained=False；配置里不能为 True")
     cfg["id"] = args.exp
 
-    data_root = find_data_root(args.data_root)
-    counts = validate_dataset(data_root)
-    data_yaml = write_data_yaml(data_root)
+    data_key = args.dataset
+    if data_key not in DATASETS:
+        raise RuntimeError(f"未知数据集 {data_key!r}；可选：{list(DATASETS)}")
+    data_root = find_data_root(args.data_root, data_key)
+    expected = DATASETS[data_key]["counts"]
+    counts = validate_dataset(data_root, expected)
+    data_yaml = write_data_yaml(data_root, data_key)
     model_path = resolve_model(cfg["model"])
 
     out_dir = Path(args.out_dir) if args.out_dir else (DEFAULT_OUT / args.exp)
@@ -461,7 +489,7 @@ def run(args: argparse.Namespace) -> int:
         "torch": torch.__version__,
         "cuda_available": torch.cuda.is_available(),
         "gpus": [torch.cuda.get_device_name(i) for i in range(gpu_count)],
-        "dataset": {"root": str(data_root), "counts": counts},
+        "dataset": {"key": data_key, "root": str(data_root), "counts": counts},
         "config": cfg,
         "protocol": protocol,
         "params": params,
@@ -487,6 +515,7 @@ def main() -> int:
     parser.add_argument("--exp", required=True, help="experiments/<ID>.yaml 的 ID")
     parser.add_argument("--config-dir", default=str(ROOT / "experiments"))
     parser.add_argument("--data-root", default=None)
+    parser.add_argument("--dataset", default="indoor", help="数据集注册表键：indoor / homefire")
     parser.add_argument("--out-dir", default=None)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--epochs", type=int, default=None)

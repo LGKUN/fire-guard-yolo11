@@ -1,0 +1,5 @@
+# H1b：E10b（A1+C+ASC）在 Home Fire Dataset 上的同协议训练，验证增益是否迁移到公开数据集。
+id: H1b
+model: ultralytics/cfg/models/11/yolo11n-fire-E10b-FEM-Aux-ASC.yaml
+notes: "E10b (A1+C+ASC) on Home Fire Dataset under fixed protocol SGD 0.01 / 150e"
+dataset: homefire

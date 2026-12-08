@@ -16,6 +16,7 @@ from pathlib import Path
 EXP_ID = "__EXP_ID__"
 COMMIT_SHA = "__COMMIT_SHA__"
 REPO_URL = "__REPO_URL__"
+DATASET_KEY = "__DATASET_KEY__"
 
 WORK = Path("/kaggle/working")      # 持久化输出：只放 out/<EXP>
 SCRATCH = Path("/tmp/fireguard")    # 临时：仓库 clone、数据解压、训练中间产物
@@ -99,7 +100,8 @@ def main() -> int:
     # tee：既写文件，也让 Kaggle 的 kernels logs 能看到输出
     script = (
         f"cd {shlex.quote(str(REPO))} && "
-        f"python -u tools/run_experiment.py --exp {shlex.quote(EXP_ID)} 2>&1 | "
+        f"python -u tools/run_experiment.py --exp {shlex.quote(EXP_ID)} "
+        f"--dataset {shlex.quote(DATASET_KEY)} 2>&1 | "
         f"tee {shlex.quote(str(LOG))}"
     )
     rc = run(["bash", "-o", "pipefail", "-c", script], env, cwd=REPO)

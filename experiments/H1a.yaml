@@ -1,0 +1,5 @@
+# H1a：baseline yolo11n 在 Home Fire Dataset（PengBo0，CC BY-NC）上的同协议训练。
+id: H1a
+model: yolo11n.yaml
+notes: "baseline yolo11n on Home Fire Dataset (3900/1300/1300) under fixed protocol SGD 0.01 / 150e"
+dataset: homefire
