@@ -1157,6 +1157,36 @@ class DetectAux(nn.Module):
         del self.cv4, self.cv5, self.dfl_aux
 
 
+class DetectAuxClsDeep(DetectAux):
+    """DetectAux with deeper and wider classification branches (main + aux).
+
+    Targets smoke-vs-background confusion: three DWConv/Conv stages at c3=96 instead of
+    two at 64. Regression branches are unchanged. Aux branches are stripped at deploy.
+    """
+
+    def __init__(self, nc=80, ch=()):
+        super().__init__(nc, ch)
+        c3 = max(ch[0], self.nc, 96)
+        self.cv3 = nn.ModuleList(
+            nn.Sequential(
+                nn.Sequential(DWConv(x, x, 3), Conv(x, c3, 1)),
+                nn.Sequential(DWConv(c3, c3, 3), Conv(c3, c3, 1)),
+                nn.Sequential(DWConv(c3, c3, 3), Conv(c3, c3, 1)),
+                nn.Conv2d(c3, self.nc, 1),
+            )
+            for x in ch[: self.nl]
+        )
+        self.cv5 = nn.ModuleList(
+            nn.Sequential(
+                nn.Sequential(DWConv(x, x, 3), Conv(x, c3, 1)),
+                nn.Sequential(DWConv(c3, c3, 3), Conv(c3, c3, 1)),
+                nn.Sequential(DWConv(c3, c3, 3), Conv(c3, c3, 1)),
+                nn.Conv2d(c3, self.nc, 1),
+            )
+            for x in ch[self.nl :]
+        )
+
+
 #------------------------------------------------------------ From 魔鬼面具 (https://github.com/z1069614715/objectdetection_script) ------------------------------------------------
 class Scale(nn.Module):
     """A learnable scale parameter.

@@ -72,7 +72,7 @@ from ultralytics.nn.modules import (
     Segment,
     TorchVision,
     WorldDetect,
-    v10Detect, DetectDeepDBB, DetectWDBB, DetectV8, DetectAux, C3k2_FEM, C2PSA_Context, C3k2_DFC, C3k2_LFC, C2PSA_LFC, C3k2_ASC, C2PSA_ASC,
+    v10Detect, DetectDeepDBB, DetectWDBB, DetectV8, DetectAux, DetectAuxClsDeep, C3k2_FEM, C2PSA_Context, C3k2_DFC, C3k2_LFC, C2PSA_LFC, C3k2_ASC, C2PSA_ASC,
     Detect_LSCD, Segment_LSCD, Pose_LSCD, OBB_LSCD,
 )
 
@@ -109,7 +109,7 @@ from ultralytics.nn.modules.yolov13_block import (
 )
 
 # 代码格式参考 B站 魔鬼面具
-DETECT_CLASS = (Detect,  Detect_LSCD, DetectAux, DetectDeepDBB, DetectWDBB,DetectV8)
+DETECT_CLASS = (Detect,  Detect_LSCD, DetectAux, DetectAuxClsDeep, DetectDeepDBB, DetectWDBB,DetectV8)
 V10_DETECT_CLASS = (v10Detect,)
 SEGMENT_CLASS = (Segment, )
 POSE_CLASS = (Pose, Pose_LSCD,)

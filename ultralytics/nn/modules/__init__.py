@@ -99,7 +99,7 @@ from .conv import (
 
 from .rep_block import  DiverseBranchBlock, WideDiverseBranchBlock, DeepDiverseBranchBlock,FeaturePyramidAggregationAttention,SilenceLayer
 
-from .head import OBB, Classify, Detect, Pose, RTDETRDecoder, Segment, WorldDetect, v10Detect, DetectDeepDBB, DetectWDBB,DetectV8,DetectAux,Detect_LSCD, Segment_LSCD, Pose_LSCD, OBB_LSCD
+from .head import OBB, Classify, Detect, Pose, RTDETRDecoder, Segment, WorldDetect, v10Detect, DetectDeepDBB, DetectWDBB,DetectV8,DetectAux,DetectAuxClsDeep,Detect_LSCD, Segment_LSCD, Pose_LSCD, OBB_LSCD
 from .transformer import (
     AIFI,
     MLP,
@@ -166,7 +166,7 @@ __all__ = (
     "Bottleneck",
     "BottleneckCSP",
     "Proto",
-    "Detect",'DetectAux',
+    "Detect",'DetectAux','DetectAuxClsDeep',
     "Segment",
     "Pose",
     "Classify",

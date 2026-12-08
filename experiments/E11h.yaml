@@ -1,0 +1,4 @@
+# E11h：组合 E10b + 头部 cls 分支加深加宽(DetectAuxClsDeep)，固定协议。
+id: E11h
+model: ultralytics/cfg/models/11/yolo11n-fire-E11h-FEM-Aux-ASC-ClsDeep.yaml
+notes: "A1+C+ASC with deeper/wider classification head under fixed protocol SGD 0.01 / 150e"
