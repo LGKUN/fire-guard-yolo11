@@ -1,0 +1,4 @@
+# C10：对比基线 YOLOv10n，固定协议（12-12 配额）。
+id: C10
+model: yolov10n.yaml
+notes: "comparison baseline YOLOv10n under fixed protocol SGD 0.01 / 150e"

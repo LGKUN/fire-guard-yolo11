@@ -1,0 +1,4 @@
+# C8：对比基线 YOLOv8n，固定协议（12-12 配额）。
+id: C8
+model: yolov8n.yaml
+notes: "comparison baseline YOLOv8n under fixed protocol SGD 0.01 / 150e"

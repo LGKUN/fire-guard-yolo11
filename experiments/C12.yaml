@@ -1,0 +1,4 @@
+# C12：对比基线 YOLOv12n，固定协议（12-12 配额）。
+id: C12
+model: yolo12n.yaml
+notes: "comparison baseline YOLOv12n under fixed protocol SGD 0.01 / 150e"

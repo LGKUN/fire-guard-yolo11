@@ -67,6 +67,7 @@ def main() -> None:
         opset_version=args.opset,
         do_constant_folding=True,
         input_names=["images"],
+        dynamo=False,  # torch>=2.9 默认新导出器会强制 opset 18；RKNN 要求 opset 12
     )
     print(f"ONNX_PATH={output}")
     print(f"ONNX_SIZE={output.stat().st_size}")
