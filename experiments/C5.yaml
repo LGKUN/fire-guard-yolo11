@@ -1,0 +1,4 @@
+# C5：对比基线 YOLOv5n，固定协议（12-12 配额）。
+id: C5
+model: yolov5n.yaml
+notes: "comparison baseline YOLOv5n under fixed protocol SGD 0.01 / 150e"

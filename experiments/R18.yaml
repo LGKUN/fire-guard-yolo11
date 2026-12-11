@@ -1,0 +1,4 @@
+# R18：对比基线 RT-DETR-r18，固定协议（12-12 配额）。
+id: R18
+model: rtdetr-r18.yaml
+notes: "comparison baseline RT-DETR-r18 under fixed protocol SGD 0.01 / 150e; DETR usually needs longer schedules"

@@ -321,11 +321,16 @@ def copy_artifacts(run_dir: Path, out_dir: Path) -> None:
     log(f"[out] artifacts copied to {out_dir}")
 
 
-def evaluate_test(best: Path, data_yaml: Path, cfg: dict, out_dir: Path) -> dict:
-    from ultralytics import YOLO
+def model_class(path: str):
+    """rtdetr 配置用 RTDETR 类，其余用 YOLO（两者接口一致，均支持 .train/.val）。"""
+    from ultralytics import RTDETR, YOLO
 
+    return RTDETR if "rtdetr" in str(path).lower() else YOLO
+
+
+def evaluate_test(best: Path, data_yaml: Path, cfg: dict, out_dir: Path) -> dict:
     try:
-        val_model = YOLO(str(best))
+        val_model = model_class(str(best))(str(best))
         first_dev = str(cfg["device"]).split(",")[0].strip() or "0"
         metrics = val_model.val(
             data=str(data_yaml),
@@ -439,7 +444,7 @@ def run(args: argparse.Namespace) -> int:
     if not str(torch.__version__).startswith("2.11"):
         log(f"[warn] torch {torch.__version__} != 协议要求的 2.11")
 
-    model = YOLO(model_path)
+    model = model_class(model_path)(model_path)
     assert not model.ckpt, "yaml 模型不应加载 checkpoint"
 
     t0 = time.time()
@@ -482,7 +487,7 @@ def run(args: argparse.Namespace) -> int:
     best = Path(model.trainer.best)
     run_dir = Path(model.trainer.save_dir)
     assert best.is_file(), best
-    reloaded = YOLO(str(best))
+    reloaded = model_class(str(best))(str(best))
     assert reloaded.model.yaml.get("nc") == 2, reloaded.model.yaml.get("nc")
     assert reloaded.model.yaml.get("ch") == 3, reloaded.model.yaml.get("ch")
     assert model.trainer.args.use_simotm == "RGB", model.trainer.args.use_simotm
